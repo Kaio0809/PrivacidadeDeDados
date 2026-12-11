@@ -9,10 +9,12 @@ try:
     X = houses.data    
     y = houses.target
     df = houses.frame
-except:
-    houses = pd.read_csv('california_housing.csv', index_col=False)
-    X = houses[houses.column[:-1]]
-    y = houses[houses.columns[-1]]
+except (ImportError, OSError) as erro:
+    # Fiz esse try except por que o sklearn estava apresentando instabilidade...
+    print(f'Erro ao carregar pelo Scikit-learn: {erro}')
+    df = pd.read_csv('datasets/california_housing.csv')
+    X = df.drop(columns=['MedHouseVal'])
+    y = df['MedHouseVal']
 
 with open('resultados/dados.txt', 'w', encoding='utf-8') as f:
     f.write('Dados - California Housing\n\n')
