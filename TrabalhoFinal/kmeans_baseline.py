@@ -1,102 +1,145 @@
-import pandas as pd
 import numpy as np
 
 
-minimo = pd.Series({
-    'MedInc': 0,
-    'HouseAge': 0,
-    'AveRooms': 3,
-    'AveBedrms': 0,
-    'Population': 2,
-    'AveOccup': 1,
-    'Latitude': 32.5,
-    'Longitude': -124.5,
-    'MedHouseVal': 2
-})
-maximo = pd.Series({
-    'MedInc': 15,
-    'HouseAge': 50,
-    'AveRooms': 100,
-    'AveBedrms': 50,
-    'Population': 2500,
-    'AveOccup': 20,
-    'Latitude': 42,
-    'Longitude': -114,
-    'MedHouseVal': 8
-})
+def inicializar_centroides(K, d, seed=None):
+
+    rng = np.random.default_rng(seed)
+
+    return rng.uniform(
+        low=0.0,
+        high=1.0,
+        size=(K, d)
+    )
 
 
-def treino_kmeans(dados, c, distancia, n=1000):
-    rng = np.random.default_rng(c * n)
-    
-    X = dados.to_numpy()
-    n_amostras, n_dims = X.shape
-    
-    minimo = X.min(axis=0)
-    maximo = X.max(axis=0)
-    
-    centroides = rng.uniform(low=minimo, high=maximo, size=(c, n_dims))
-    
-    for _ in range(n):
-        grupos = {i: [] for i in range(c)}
-        
-        for ponto in X:
-            gp = 0
-            dgp = float('inf')
-            
-            for idx, centro in enumerate(centroides):
-                d = distancia(centro, ponto)
-                if d < dgp:
-                    dgp = d
-                    gp = idx
-                    
-            grupos[gp].append(ponto)
-            
-        novos_centroides = np.zeros_like(centroides)
-        for idx in range(c):
-            if len(grupos[idx]) > 0:
-                novos_centroides[idx] = np.mean(grupos[idx], axis=0)
-            else:
-                novos_centroides[idx] = X[rng.integers(0, n_amostras)]
-                
-        if np.allclose(centroides, novos_centroides):
-            break
-            
-        centroides = novos_centroides
+def distancias_quadraticas(X, centroides):
 
-    return centroides, grupos
+    X = np.asarray(X, dtype=float)
 
-    
+    centroides = np.asarray(
+        centroides,
+        dtype=float
+    )
+
+    normas_X = np.sum(
+        X ** 2,
+        axis=1,
+        keepdims=True
+    )
+
+    normas_centroides = np.sum(
+        centroides ** 2,
+        axis=1
+    )
+
+    distancias = (
+        normas_X +
+        normas_centroides -
+        2 * (X @ centroides.T)
+    )
+
+    return np.maximum(distancias, 0.0)
 
 
-import numpy as np
+def prever_kmeans(X, centroides):
 
-def prever_kmeans(novos_dados, centroides, distancia):
-    """
-    Atribui cada ponto em 'novos_dados' ao centroide mais próximo.
-    
-    Retorna:
-    - rotulos: array 1D de inteiros (0 até c-1) com o índice do cluster de cada ponto
-    - distancias_minimas: array 1D com a distância de cada ponto ao seu centroide
-    """
-    X = novos_dados.to_numpy() if hasattr(novos_dados, "to_numpy") else np.asarray(novos_dados)
-    n_amostras = X.shape[0]
-    
-    rotulos = np.zeros(n_amostras, dtype=int)
-    distancias_minimas = np.zeros(n_amostras, dtype=float)
-    
-    for i, ponto in enumerate(X):
-        melhor_idx = 0
-        menor_dist = float('inf')
-        
-        for idx, centro in enumerate(centroides):
-            d = distancia(centro, ponto)
-            if d < menor_dist:
-                menor_dist = d
-                melhor_idx = idx
-                
-        rotulos[i] = melhor_idx
-        distancias_minimas[i] = menor_dist
-        
+    distancias = distancias_quadraticas(
+        X,
+        centroides
+    )
+
+    rotulos = np.argmin(
+        distancias,
+        axis=1
+    )
+
+    distancias_minimas = distancias[
+        np.arange(len(rotulos)),
+        rotulos
+    ]
+
     return rotulos, distancias_minimas
 
+
+def estatisticas_clusters(X, rotulos, K):
+
+    d = X.shape[1]
+
+    contagens = np.bincount(
+        rotulos,
+        minlength=K
+    )
+
+    somas = np.zeros(
+        (K, d),
+        dtype=float
+    )
+
+    np.add.at(somas, rotulos, X)
+
+    return somas, contagens
+
+
+def treino_kmeans(
+    dados,
+    K,
+    T=20,
+    seed=None,
+    centroides_iniciais=None
+):
+
+    X = np.asarray(dados, dtype=float)
+
+    if X.ndim != 2 or len(X) == 0:
+        raise ValueError('Dataset inválido.')
+
+    if K < 1 or T < 1:
+        raise ValueError('K e T devem ser positivos.')
+
+    if not np.isfinite(X).all():
+        raise ValueError('Dados não finitos.')
+
+    N, d = X.shape
+
+    if centroides_iniciais is None:
+
+        centroides = inicializar_centroides(
+            K, d, seed
+        )
+
+    else:
+
+        centroides = np.asarray(
+            centroides_iniciais,
+            dtype=float
+        ).copy()
+
+    if centroides.shape != (K, d):
+        raise ValueError('Centroides iniciais inválidos.')
+
+    for _ in range(T):
+
+        rotulos, _ = prever_kmeans(
+            X,
+            centroides
+        )
+
+        somas, contagens = estatisticas_clusters(
+            X,
+            rotulos,
+            K
+        )
+
+        mascara = contagens > 0
+
+        centroides[mascara] = (
+            somas[mascara] /
+            contagens[mascara, None]
+        )
+
+    rotulos, distancias = prever_kmeans(
+        X,
+        centroides
+    )
+
+    return centroides, rotulos
