@@ -1,0 +1,9 @@
+atributo,minimo_publico,maximo_publico,abaixo_limite,acima_limite,total_alterado,percentual_alterado
+MedInc,0,20,0,0,0,0.0
+HouseAge,0,60,0,0,0,0.0
+AveRooms,1,30,2,24,26,0.12596899224806202
+AveBedrms,0,15,0,3,3,0.014534883720930232
+Population,2,10000,0,23,23,0.11143410852713179
+AveOccup,1,20,3,10,13,0.06298449612403101
+Latitude,32,43,0,0,0,0.0
+Longitude,-125,-114,0,0,0,0.0

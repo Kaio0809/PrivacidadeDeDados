@@ -1,0 +1,12 @@
+Comparação por orçamento (média, desvio-padrão e taxa de sucesso)
+
+ epsilon  K  T  alpha  ari_mean  ari_std  aumento_sse_mean  aumento_sse_std  sse_privado_mean  clusters_ativos_privado_mean  taxa_sucesso  aceitavel  perda
+     0.1  3  5   0.90    0.2052   0.3192           81.9229          33.0290         2893.8594                          2.60          0.00      False 6.0832
+     0.5  3  5   0.90    0.5537   0.4096           28.6789          31.4876         2088.6806                          2.56          0.32      False 2.5496
+     1.0  3  5   0.90    0.6422   0.3621           15.9582          25.5651         1890.6526                          2.68          0.36      False 1.6924
+     5.0  3  5   0.90    0.7704   0.3548            5.4225          19.6710         1708.6787                          2.88          0.68      False 0.8452
+    10.0  3  5   0.75    0.8706   0.2367            4.8223          12.6928         1706.7338                          2.80          0.80       True 0.5647
+    50.0  3  5   0.50    0.8902   0.2282            5.4150          13.3237         1716.5225                          2.72          0.80       True 0.5454
+   100.0  3  5   0.90    0.9713   0.0653            0.2522           0.9914         1627.2724                          2.92          0.92       True 0.0845
+
+Menor epsilon aceitável: 10; K=3, T=5, alpha=0.75.
